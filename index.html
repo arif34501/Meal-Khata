@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#000000">
+<title>মিল খাতা</title>
+<style>
+:root{color-scheme:dark;--bg:#000;--card:#0e1211;--ink:#eef5f2;--line:#2b3532;--main:#4cc29c;--on:#04180f;--hi:#f2b63d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:16px}
+h1{margin:0;font-size:2rem;color:var(--main)}
+h2{font-size:1.1rem;margin:0 0 8px}
+header{border-bottom:4px solid var(--hi);padding-bottom:12px;margin-bottom:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+button,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:9px 14px}
+button{cursor:pointer}
+.primary{background:var(--main);color:var(--on);border-color:var(--main)}
+select{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px}
+.name{border:0;background:none;padding:6px 0;font-weight:600}
+.meal+button{margin:8px 0;width:100%}
+.meal{display:flex;justify-content:space-between;align-items:center;padding:14px 2px;border-bottom:1px dashed var(--line);font-size:1.15rem}
+.meal input{width:28px;height:28px;accent-color:var(--main)}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.row input{flex:1;min-width:0;text-align:center}
+table{width:100%;border-collapse:collapse;font-size:.92rem;text-align:center}
+th,td{padding:8px 2px;border-bottom:1px solid var(--line)}
+.total{font-size:1.5rem;font-weight:700;color:var(--main);margin:10px 0}
+[hidden]{display:none!important}
+button:disabled,input:disabled{opacity:.6;cursor:default}
+.pick{display:flex;gap:14px;margin-top:10px}
+.pick input{width:auto;flex:none}
+.item{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}
+.item button{padding:2px 8px}
+button.meal{width:100%;border:0;border-bottom:1px dashed var(--line);border-radius:0;background:none;padding:14px 2px}
+button.meal span{width:28px;text-align:center}
+summary{cursor:pointer;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:max-content}
+details{margin:14px 0;font-size:.9rem}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.filters button{flex:1;padding:8px 2px}
+.filters [aria-pressed=true]{background:var(--main);color:var(--on)}
+.bill{border:1px solid #2b4a7a;border-radius:16px;background:linear-gradient(160deg,#0c1a30,#05080f);padding:18px;margin:12px 0}
+.bill small{display:block;text-align:center;color:#bfb48f;background:#1d1a10;border-radius:12px 12px 0 0;padding-top:10px}
+.bill strong{display:block;text-align:center;font-size:2.4rem;color:#e8c56a;background:#1d1a10;border-radius:0 0 12px 12px;padding-bottom:6px;margin-bottom:10px}
+.bill div{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid #1a2a45}
+.off td{color:#d98b83;background:#1a0d0c}
+.bill b{color:#8cc4ff;font-size:1.15rem;font-weight:800}
+.bill .key{background:#1d4ed8;color:#ffffff;border-radius:10px;padding:10px;font-weight:800}
+.bill .key b{color:#ffffff;font-size:1.5rem}
+#foot td{font-weight:800;font-size:calc(1em + 3pt)}
+.bill .key{align-items:center;min-height:60px;padding:0 14px}
+.bill .key span,.bill .key b{color:#fde047;line-height:1}
+main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+button.small{font-size:.8rem;padding:5px 12px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>মিল খাতা</h1>
+</header>
+
+<section>
+  <label class="meal">সকাল <input type="checkbox" id="m"></label>
+  <label class="meal">দুপুর <input type="checkbox" id="e"></label>
+  <label class="meal">রাত <input type="checkbox" id="n"></label>
+  <button id="guestBtn" class="meal">গেস্ট <span>+</span></button>
+  <div id="guestBox" hidden>
+    <div class="pick"><label><input type="radio" name="gm" value="m" checked> সকাল</label><label><input type="radio" name="gm" value="e"> দুপুর</label><label><input type="radio" name="gm" value="n"> রাত</label></div>
+    <div class="row">
+      <button id="minus" aria-label="কমান">−</button>
+      <input type="number" id="g" min="1" value="1" aria-label="গেস্ট সংখ্যা">
+      <button id="plus" aria-label="বাড়ান">+</button>
+    </div>
+    <button class="primary" id="submit" style="width:100%;margin-top:8px">সাবমিট করুন</button>
+  </div>
+  <select style="margin:12px 0" id="date" aria-label="তারিখ"></select>
+  <div style="text-align:center">
+  <button class="name" id="nameBtn">Md. Ariful Islam</button>
+  <div id="login" hidden>
+    <div class="row">
+      <input type="password" id="pass" inputmode="numeric" enterkeyhint="go" placeholder="JoyAriF এডমিন প্যানেল" aria-label="পাসওয়ার্ড">
+    </div>
+    <div id="err" role="alert"></div>
+  </div>
+  </div>
+  <div id="status" role="status"></div>
+</section>
+
+<section id="admin" hidden>
+  <h2>সব হিসাব</h2>
+  <div class="total" id="today"></div>
+  <select id="pick" aria-label="মিল খাওয়া তারিখ"></select>
+  <div class="bill" id="bill"></div>
+  <select id="gaps" aria-label="অনুপস্থিত তারিখ" style="margin-bottom:12px"></select>
+  <div class="filters"><button data-f="m" aria-pressed="false">সকাল</button><button data-f="e" aria-pressed="false">দুপুর</button><button data-f="n" aria-pressed="false">রাত</button><button data-f="g" aria-pressed="false">গেস্ট</button><button data-f="t" aria-pressed="false" style="flex-basis:100%">সর্বমোট মিল</button></div>
+  <table>
+    <thead><tr id="head"><th>তারিখ</th><th>সকাল</th><th>দুপুর</th><th>রাত</th><th>গেস্ট</th><th>মোট</th></tr></thead>
+    <tbody id="rows"></tbody>
+    <tfoot id="foot" style="font-weight:700;color:var(--hi)"></tfoot>
+  </table>
+  <details><summary>শেষ ১২ ঘন্টা</summary><div id="recent"></div></details>
+  <button id="storeBtn" class="small">Storage</button>
+  <div class="row" id="store" hidden>
+    <button id="down" class="small">Backup</button>
+    <button id="up" class="small">Upload</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+  <div id="upAsk"></div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'mealLog';
+const NAMES = {m:'সকাল', e:'দুপুর', n:'রাত'};
+let log = [], data = {};
+try {
+  log = JSON.parse(localStorage.getItem(KEY));
+  if (!log) {
+    log = [];
+    const old = JSON.parse(localStorage.getItem('mealData')) || {};
+    for (const date in old) for (const k in NAMES) {
+      if (old[date][k]) log.push({date, k, g:0, at:0});
+      if (old[date]['g' + k]) log.push({date, k, g:old[date]['g' + k], at:0});
+    }
+  }
+} catch (e) { log = []; }
+
+function build() {
+  data = {};
+  log.forEach(x => {
+    const d = data[x.date] ||= {};
+    if (x.g) d['g' + x.k] = (d['g' + x.k] || 0) + x.g; else d[x.k] = 1;
+  });
+}
+
+const pad = n => String(n).padStart(2, '0');
+const show = k => k.split('-').reverse().join('-');
+const dayKey = t => `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+function fillDates() {
+  $('date').length = 0;
+  for (let i = 0; i < 62; i++) {
+    const t = new Date(); t.setDate(t.getDate() - i);
+    $('date').add(new Option(show(dayKey(t)), dayKey(t)));
+  }
+}
+fillDates();
+
+// rebuilds the date list when the day has changed; returns true if it did
+function newDay() {
+  if ($('date').options[0].value === dayKey(new Date())) return false;
+  fillDates();
+  load();
+  report();
+  $('status').textContent = 'নতুন দিন শুরু হয়েছে, আজকের তারিখ দেওয়া হলো।';
+  return true;
+}
+
+const M = ['m','e','n'];
+const guests = d => M.reduce((a, k) => a + (d['g' + k] || 0), 0);
+const own = d => M.reduce((a, k) => a + (d[k] || 0), 0);
+const count = d => own(d) + guests(d);
+
+function load() {
+  const d = data[$('date').value] || {};
+  M.forEach(k => $(k).checked = $(k).disabled = !!d[k]);
+  $('today').textContent = ($('date').selectedIndex ? show($('date').value) + ' এর মিল: ' : 'আজকের মিল: ') + count(d) + (guests(d) ? ` (গেস্ট ${guests(d)})` : '');
+}
+
+function commit() {
+  build();
+  try {
+    localStorage.setItem(KEY, JSON.stringify(log));
+    $('status').textContent = '';
+  } catch (e) {
+    $('status').textContent = 'এই ব্রাউজারে সেভ হচ্ছে না।';
+  }
+  load();
+  report();
+}
+
+const add = (k, g) => log.push({date:$('date').value, k, g, at:Date.now()});
+
+function recent() {
+  const list = log.filter(x => Date.now() - x.at < 12 * 3600000).reverse();
+  $('recent').replaceChildren(...list.map(x => {
+    const row = document.createElement('div');
+    row.className = 'item';
+    row.innerHTML = `<span>✓ ${show(x.date)}, ${NAMES[x.k]}${x.g ? `, গেস্ট ${x.g}` : ''}</span><button aria-label="ডিলিট">🗑</button>`;
+    row.lastChild.onclick = () => ask(row, 'এই এন্ট্রি ডিলিট করবেন?', () => { log.splice(log.indexOf(x), 1); commit(); });
+    return row;
+  }));
+  if (!list.length) $('recent').textContent = 'শেষ ১২ ঘন্টায় কোনো এন্ট্রি নেই।';
+}
+
+function report() {
+  recent();
+  const all = Object.keys(data).sort().reverse();
+  const chosen = all.includes($('pick').value) ? $('pick').value : '';
+  $('pick').replaceChildren(new Option('সব তারিখ', ''),
+    ...all.map(k => new Option(`${show(k)} (${count(data[k])} মিল)`, k)));
+  $('pick').value = chosen;
+  const dates = chosen ? [chosen] : all;
+  const range = [];
+  if (all.length) {
+    const today = $('date').options[0].value;
+    for (let t = new Date(all[all.length - 1] + 'T00:00:00Z'); ; t.setUTCDate(t.getUTCDate() + 1)) {
+      const k = t.toISOString().slice(0, 10);
+      if (k > today) break;
+      if (data[k] || k !== today) range.unshift(k);
+    }
+  }
+  const days = chosen ? [chosen] : range;
+  const gaps = range.filter(k => !data[k] || !own(data[k]));
+  $('gaps').replaceChildren(new Option(`অনুপস্থিত তারিখ (${gaps.length.toLocaleString('bn-BD')}টি)`, ''),
+    ...gaps.map(k => new Option(`${show(k)}, ${new Date(k + 'T00:00:00Z').toLocaleDateString('bn-BD', {weekday:'long', timeZone:'UTC'})}`, k)));
+  const cell = (d, k) => (d[k] ? '✓' : '') + (d['g' + k] ? ' +' + d['g' + k] : '');
+  const sum = f => dates.reduce((a, k) => a + f(data[k]), 0);
+  const cols = [
+    ...M.map(x => ({id:x, name:NAMES[x], show:d => cell(d, x), num:d => d[x] || 0})),
+    {id:'g', name:'গেস্ট', show:d => guests(d) || '', num:guests},
+    {id:'t', name:'সর্বমোট মিল', show:count, num:count}
+  ];
+  const used = filter ? cols.filter(c => c.id === filter) : [...cols.slice(0, -1), {name:'মোট', show:count, num:count}];
+  const listed = filter ? dates.filter(k => used[0].num(data[k])) : days;
+  const tr = (first, rest, tag = 'td') => `<tr>${[first, ...rest].map(v => `<${tag}>${v}</${tag}>`).join('')}</tr>`;
+  $('head').innerHTML = ['তারিখ', ...used.map(c => c.name)].map(v => `<th>${v}</th>`).join('');
+  $('rows').innerHTML = listed.map(k => data[k] ? tr(show(k), used.map(c => c.show(data[k])))
+    : `<tr class="off"><td>${show(k)}</td><td colspan="${used.length}">মিল নেওয়া হয়নি</td></tr>`).join('')
+    || `<tr><td colspan="${used.length + 1}">কোনো মিল নেই।</td></tr>`;
+  $('foot').innerHTML = tr('মোট', used.map(c => sum(c.num)));
+  const bn = n => n.toLocaleString('bn-BD');
+  const line = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
+  $('bill').innerHTML = `<small>সর্বমোট খরচ</small><strong>৳ ${bn(sum(count) * 45)}</strong>`
+    + line('নিজের মিল', bn(sum(own)))
+    + line('অতিথির মিল', bn(sum(guests)))
+    + line('সর্বমোট মিল', bn(sum(count))).replace('<div>', '<div class="key">')
+    + '';
+}
+
+function login() {
+  if ($('pass').value === '260304') {
+    $('admin').hidden = false;
+    $('login').hidden = true;
+    $('err').textContent = '';
+    report();
+    $('admin').scrollIntoView();
+  } else {
+    $('err').textContent = 'পাসওয়ার্ড ভুল। আবার লিখুন।';
+  }
+  $('pass').value = '';
+}
+
+$('date').onchange = load;
+M.forEach(k => $(k).onchange = () => { if (newDay()) return; add(k, 0); commit(); });
+$('guestBtn').onclick = () => $('guestBox').hidden = !$('guestBox').hidden;
+$('plus').onclick = () => $('g').value = (parseInt($('g').value) || 0) + 1;
+$('minus').onclick = () => $('g').value = Math.max(1, (parseInt($('g').value) || 1) - 1);
+$('submit').onclick = () => {
+  if (newDay()) return;
+  const n = parseInt($('g').value);
+  if (!(n > 0)) { $('status').textContent = 'গেস্ট সংখ্যা ১ বা তার বেশি দিন।'; return; }
+  const k = document.querySelector('[name=gm]:checked').value;
+  add(k, n);
+  $('g').value = 1;
+  $('guestBox').hidden = true;
+  commit();
+};
+let filter = '';
+document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
+  filter = filter === b.dataset.f ? '' : b.dataset.f;
+  document.querySelectorAll('[data-f]').forEach(x => x.setAttribute('aria-pressed', x.dataset.f === filter));
+  report();
+});
+$('nameBtn').onclick = () => {
+  if (!$('admin').hidden) { closeAdmin(); return; } $('login').hidden = !$('login').hidden; $('pass').focus(); $('login').scrollIntoView(); };
+$('pass').oninput = () => { if ($('pass').value.length === 6) login(); };
+$('pass').onkeydown = e => { if (e.key === 'Enter') login(); };
+$('pick').onchange = report;
+function ask(after, text, yes) {
+  document.querySelector('.warn')?.remove();
+  const w = document.createElement('div');
+  w.className = 'warn';
+  w.setAttribute('role', 'alert');
+  w.innerHTML = '<p></p><button>হ্যাঁ</button> <button>না</button>';
+  w.style.cssText = 'border:1px solid var(--hi);border-radius:8px;padding:10px;margin:8px 0;text-align:center';
+  w.firstChild.textContent = '⚠️ ' + text;
+  const [y, n] = w.querySelectorAll('button');
+  y.onclick = () => { w.remove(); yes(); };
+  n.onclick = () => w.remove();
+  after.after(w);
+}
+
+$('storeBtn').onclick = () => $('store').hidden = !$('store').hidden;
+$('down').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(log)], {type:'application/json'}));
+  a.download = `meal-backup-${$('date').options[0].value}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('up').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const f = $('file').files[0];
+  $('file').value = '';
+  if (!f) return;
+  try {
+    const list = JSON.parse(await f.text());
+    const ok = Array.isArray(list) && list.every(x => x && /^\d{4}-\d\d-\d\d$/.test(x.date)
+      && Object.hasOwn(NAMES, x.k) && Number.isInteger(x.g) && x.g >= 0 && Number.isFinite(x.at));
+    if (!ok) throw new Error();
+    ask($('upAsk'), 'এখনকার সব হিসাব মুছে ব্যাকআপের হিসাব বসবে। চালিয়ে যাবেন?',
+      () => { log = list; commit(); });
+  } catch (e) {
+    ask($('upAsk'), 'ফাইলটি সঠিক ব্যাকআপ ফাইল নয়। অন্য ফাইল বেছে নেবেন?', () => $('file').click());
+  }
+};
+
+function closeAdmin() {
+  $('admin').hidden = $('store').hidden = true;
+  document.querySelector('.warn')?.remove();
+}
+// leaving the app closes the admin panel; coming back checks the date
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { closeAdmin(); $('login').hidden = true; $('pass').value = ''; }
+  else newDay();
+});
+addEventListener('focus', newDay);
+addEventListener('pageshow', newDay);
+setInterval(newDay, 30000);
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+
+build();
+load();
+</script>
+</body>
+</html>
