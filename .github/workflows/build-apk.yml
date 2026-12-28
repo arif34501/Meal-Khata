@@ -40,7 +40,16 @@ jobs:
           BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           npm install -g @bubblewrap/cli
-          yes y | bubblewrap build --skipPwaValidation
+          R=$(npm root -g)
+          echo "== files mentioning androidSdk check ==" 
+          grep -rl "isn't correct" "$R/@bubblewrap" 2>/dev/null | head -5
+          F=$(grep -rl "isn't correct" "$R/@bubblewrap" 2>/dev/null | grep -v map | head -1)
+          if [ -n "$F" ]; then grep -n -B25 "isn't correct" "$F" | head -80; fi
+          echo "== cmdline-tools ==" ; ls "$ANDROID_HOME/cmdline-tools" 2>&1 | head
+          echo "== bin ==" ; ls "$ANDROID_HOME/build-tools/34.0.0" | head -40
+          mkdir -p ~/.bubblewrap
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
+          bubblewrap build --skipPwaValidation < /dev/null
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
