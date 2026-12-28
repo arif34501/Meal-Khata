@@ -44,7 +44,7 @@ jobs:
           echo "== files mentioning androidSdk check ==" 
           F=$(grep -rl "androidSdk" "$R/@bubblewrap/core/dist" 2>/dev/null | grep -v map | head -3)
           echo "$F"
-          cat "$R/@bubblewrap/cli/node_modules/@bubblewrap/core/dist/lib/androidSdk/AndroidSdkTools.js" | head -200
+          cat "$R/@bubblewrap/cli/node_modules/@bubblewrap/core/dist/lib/androidSdk/AndroidSdkTools.js" | sed -n '200,420p' 
           ls "$R/@bubblewrap" ; find "$R/@bubblewrap" -name "*.js" | xargs grep -l -i "sdkmanager" 2>/dev/null | head
           echo "== cmdline-tools ==" ; ls "$ANDROID_HOME/cmdline-tools" 2>&1 | head
           echo "== bin ==" ; ls "$ANDROID_HOME/build-tools/34.0.0" | head -40
