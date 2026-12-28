@@ -59,6 +59,27 @@ jobs:
           "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias mealkhata --ks-pass env:KS_PASS --key-pass env:KS_PASS --out MealKhata.apk "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" verify --print-certs MealKhata.apk
 
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Launch APK on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          script: |
+            adb install MealKhata.apk
+            adb logcat -c
+            adb shell monkey -p com.ariful.mealkhata -c android.intent.category.LAUNCHER 1
+            sleep 30
+            adb logcat -d -b crash > crash.txt
+            cat crash.txt
+            test ! -s crash.txt
+
       - name: Publish APK to Releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -73,6 +94,7 @@ jobs:
           mkdir "$RUNNER_TEMP/status" && cd "$RUNNER_TEMP/status"
           echo "$RESULT run=${GITHUB_RUN_NUMBER} sha=${GITHUB_SHA}" > status.txt
           tail -n 150 "$RUNNER_TEMP/build.log" > build.log || true
+          cp "$GITHUB_WORKSPACE/crash.txt" . 2>/dev/null || true
           git init -q -b build-status
           git add .
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "build status"
