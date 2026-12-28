@@ -42,9 +42,10 @@ jobs:
           npm install -g @bubblewrap/cli
           R=$(npm root -g)
           echo "== files mentioning androidSdk check ==" 
-          grep -rl "isn't correct" "$R/@bubblewrap" 2>/dev/null | head -5
-          F=$(grep -rl "isn't correct" "$R/@bubblewrap" 2>/dev/null | grep -v map | head -1)
-          if [ -n "$F" ]; then grep -n -B25 "isn't correct" "$F" | head -80; fi
+          F=$(grep -rl "androidSdk" "$R/@bubblewrap/core/dist" 2>/dev/null | grep -v map | head -3)
+          echo "$F"
+          for f in $F; do grep -n -i -E "build-tools|platform-tools|sdkmanager|cmdline|checkSdk|isn" "$f" | head -30; done
+          ls "$R/@bubblewrap" ; find "$R/@bubblewrap" -name "*.js" | xargs grep -l -i "sdkmanager" 2>/dev/null | head
           echo "== cmdline-tools ==" ; ls "$ANDROID_HOME/cmdline-tools" 2>&1 | head
           echo "== bin ==" ; ls "$ANDROID_HOME/build-tools/34.0.0" | head -40
           mkdir -p ~/.bubblewrap
