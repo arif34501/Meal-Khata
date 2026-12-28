@@ -19,7 +19,7 @@
   "splashScreenFadeOutDuration": 300,
   "webManifestUrl": "https://arif34501.github.io/Meal-Khata/manifest.webmanifest",
   "fallbackType": "customtabs",
-  "enableSiteSettingsShortcut": false,
+  "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
   "appVersionCode": 1,
@@ -31,5 +31,5 @@
     "alias": "mealkhata"
   },
   "features": {},
-  "enableSiteSettingsShortcut": false
+  "enableSiteSettingsShortcut": true
 }
