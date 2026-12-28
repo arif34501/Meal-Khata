@@ -97,6 +97,7 @@ button.small{font-size:.8rem;padding:5px 12px}
 <section id="admin" hidden>
   <h2>সব হিসাব</h2>
   <div class="total" id="today"></div>
+  <select id="month" aria-label="মাসভিত্তিক" style="margin-bottom:12px"></select>
   <select id="pick" aria-label="মিল খাওয়া তারিখ"></select>
   <div class="bill" id="bill"></div>
   <select id="gaps" aria-label="অনুপস্থিত তারিখ" style="margin-bottom:12px"></select>
@@ -200,14 +201,35 @@ function recent() {
   if (!list.length) $('recent').textContent = 'শেষ ১২ ঘন্টায় কোনো এন্ট্রি নেই।';
 }
 
+// Jan 2027 is always listed; each later month appears once it starts
+const FIRST_MONTH = '2027-01';
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const monthName = m => `${MONTHS[m.slice(5) - 1]} - ${m.slice(0, 4)}`;
+function fillMonths() {
+  const chosen = $('month').value;
+  const now = dayKey(new Date()).slice(0, 7);
+  const list = [];
+  for (let m = FIRST_MONTH; m <= now || !list.length; ) {
+    list.push(m);
+    const [y, n] = m.split('-').map(Number);
+    m = n === 12 ? `${y + 1}-01` : `${y}-${pad(n + 1)}`;
+  }
+  const title = new Option('মাসভিত্তিক', '');
+  $('month').replaceChildren(title,
+    ...list.map(m => new Option(monthName(m), m)));
+  $('month').value = list.includes(chosen) ? chosen : '';
+}
+
 function report() {
   recent();
+  fillMonths();
+  const month = $('month').value;
   const all = Object.keys(data).sort().reverse();
   const chosen = all.includes($('pick').value) ? $('pick').value : '';
   $('pick').replaceChildren(new Option('সব তারিখ', ''),
     ...all.map(k => new Option(`${show(k)} (${count(data[k])} মিল)`, k)));
   $('pick').value = chosen;
-  const dates = chosen ? [chosen] : all;
+  const dates = chosen ? [chosen] : all.filter(k => k.startsWith(month));
   const range = [];
   if (all.length) {
     const today = $('date').options[0].value;
@@ -217,8 +239,8 @@ function report() {
       if (data[k] || k !== today) range.unshift(k);
     }
   }
-  const days = chosen ? [chosen] : range;
-  const gaps = range.filter(k => !data[k] || !own(data[k]));
+  const days = chosen ? [chosen] : range.filter(k => k.startsWith(month));
+  const gaps = range.filter(k => k.startsWith(month) && (!data[k] || !own(data[k])));
   $('gaps').replaceChildren(new Option(`অনুপস্থিত তারিখ (${gaps.length.toLocaleString('bn-BD')}টি)`, ''),
     ...gaps.map(k => new Option(`${show(k)}, ${new Date(k + 'T00:00:00Z').toLocaleDateString('bn-BD', {weekday:'long', timeZone:'UTC'})}`, k)));
   const cell = (d, k) => (d[k] ? '✓' : '') + (d['g' + k] ? ' +' + d['g' + k] : '');
@@ -238,7 +260,7 @@ function report() {
   $('foot').innerHTML = tr('মোট', used.map(c => sum(c.num)));
   const bn = n => n.toLocaleString('bn-BD');
   const line = (a, b) => `<div><span>${a}</span><b>${b}</b></div>`;
-  $('bill').innerHTML = `<small>সর্বমোট খরচ</small><strong>৳ ${bn(sum(count) * 45)}</strong>`
+  $('bill').innerHTML = `<small>${month && !chosen ? monthName(month) + ' এর মোট খরচ' : 'সর্বমোট খরচ'}</small><strong>৳ ${bn(sum(count) * 45)}</strong>`
     + line('নিজের মিল', bn(sum(own)))
     + line('অতিথির মিল', bn(sum(guests)))
     + line('সর্বমোট মিল', bn(sum(count))).replace('<div>', '<div class="key">')
@@ -283,7 +305,8 @@ $('nameBtn').onclick = () => {
   if (!$('admin').hidden) { closeAdmin(); return; } $('login').hidden = !$('login').hidden; $('pass').focus(); $('login').scrollIntoView(); };
 $('pass').oninput = () => { if ($('pass').value.length === 6) login(); };
 $('pass').onkeydown = e => { if (e.key === 'Enter') login(); };
-$('pick').onchange = report;
+$('pick').onchange = () => { $('month').value = ''; report(); };
+$('month').onchange = () => { $('pick').value = ''; report(); };
 function ask(after, text, yes) {
   document.querySelector('.warn')?.remove();
   const w = document.createElement('div');
@@ -325,6 +348,7 @@ $('file').onchange = async () => {
 
 function closeAdmin() {
   $('admin').hidden = $('store').hidden = true;
+  $('month').value = '';
   document.querySelector('.warn')?.remove();
 }
 // leaving the app closes the admin panel; coming back checks the date
