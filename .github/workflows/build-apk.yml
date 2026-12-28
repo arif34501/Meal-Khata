@@ -20,19 +20,16 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Prepare keystore and version
+      - name: Prepare keystore, version and Android SDK layout
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
           echo "$KEYSTORE_B64" | base64 -d > android.keystore
-          sed -i "s/\"appVersionCode\": 1/\"appVersionCode\": ${GITHUB_RUN_NUMBER}/" twa-manifest.json
+          sed -i "s/\"appVersionCode\": 1,/\"appVersionCode\": ${GITHUB_RUN_NUMBER},/" twa-manifest.json
           sed -i "s/\"appVersion\": \"1.0.0\"/\"appVersion\": \"1.0.${GITHUB_RUN_NUMBER}\"/" twa-manifest.json
-
-      - name: Install Android SDK components
-        run: |
-          SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SM" --licenses > /dev/null || true
-          "$SM" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+          if [ ! -e "$ANDROID_HOME/tools" ]; then
+            ln -s "$ANDROID_HOME/cmdline-tools/latest" "$ANDROID_HOME/tools"
+          fi
 
       - name: Build APK with Bubblewrap
         env:
@@ -40,14 +37,6 @@ jobs:
           BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           npm install -g @bubblewrap/cli
-          R=$(npm root -g)
-          echo "== files mentioning androidSdk check ==" 
-          F=$(grep -rl "androidSdk" "$R/@bubblewrap/core/dist" 2>/dev/null | grep -v map | head -3)
-          echo "$F"
-          cat "$R/@bubblewrap/cli/node_modules/@bubblewrap/core/dist/lib/androidSdk/AndroidSdkTools.js" | sed -n '200,420p' 
-          ls "$R/@bubblewrap" ; find "$R/@bubblewrap" -name "*.js" | xargs grep -l -i "sdkmanager" 2>/dev/null | head
-          echo "== cmdline-tools ==" ; ls "$ANDROID_HOME/cmdline-tools" 2>&1 | head
-          echo "== bin ==" ; ls "$ANDROID_HOME/build-tools/34.0.0" | head -40
           mkdir -p ~/.bubblewrap
           printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
           bubblewrap build --skipPwaValidation < /dev/null
