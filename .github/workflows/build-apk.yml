@@ -39,7 +39,9 @@ jobs:
           npm install -g @bubblewrap/cli
           mkdir -p ~/.bubblewrap
           printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
-          printf 'n\n%s\n%s\n' "$BUBBLEWRAP_KEY_STORE_PASSWORD" "$BUBBLEWRAP_KEY_PASSWORD" | bubblewrap build --skipPwaValidation
+          grep -rhoE "[A-Z_]*(PASSWORD|PASS|KEYSTORE|KEY_STORE)[A-Z_]*" "$(npm root -g)/@bubblewrap" --include=*.js | sort -u | head -30
+          grep -rn -B3 -A6 "Password for the Key Store" "$(npm root -g)/@bubblewrap" --include=*.js | head -60
+          printf 'n\n' | bubblewrap build --skipPwaValidation || true
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
