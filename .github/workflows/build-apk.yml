@@ -43,8 +43,8 @@ jobs:
           mkdir -p ~/.bubblewrap
           printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
           cat ~/.bubblewrap/config.json
-          D=$(npm root -g)/@bubblewrap/core/dist
-          grep -rn -E "isn't correct|build-tools|platforms;|androidSdkVersion|buildToolsVersion" "$D" --include=*.js | head -30 || true
+          D=$(npm root -g)/@bubblewrap
+          grep -rn -E "isn't correct" "$D" --include=*.js -A3 -B12 | head -60 || true
           ls "$ANDROID_HOME/build-tools" "$ANDROID_HOME/platforms" || true
           bubblewrap build --skipPwaValidation
 
