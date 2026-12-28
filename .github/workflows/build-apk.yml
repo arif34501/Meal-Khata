@@ -5,9 +5,17 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -20,32 +28,52 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Prepare keystore, version and Android SDK layout
+      - name: Build and sign APK
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > android.keystore
+          exec > >(tee "$RUNNER_TEMP/build.log") 2>&1
+          set -euo pipefail
+
+          echo "$KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/release.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass:env KS_PASS -alias mealkhata
+
           sed -i "s/\"appVersionCode\": 1,/\"appVersionCode\": ${GITHUB_RUN_NUMBER},/" twa-manifest.json
           sed -i "s/\"appVersion\": \"1.0.0\"/\"appVersion\": \"1.0.${GITHUB_RUN_NUMBER}\"/" twa-manifest.json
-          if [ ! -e "$ANDROID_HOME/tools" ]; then
-            ln -s "$ANDROID_HOME/cmdline-tools/latest" "$ANDROID_HOME/tools"
-          fi
 
-      - name: Build APK with Bubblewrap
+          npm install --prefix "$RUNNER_TEMP/tool" @bubblewrap/core
+          cat > "$RUNNER_TEMP/tool/gen.js" <<'JS'
+          const {TwaManifest, TwaGenerator, ConsoleLog} = require('@bubblewrap/core');
+          (async () => {
+            const manifest = await TwaManifest.fromFile(process.argv[2]);
+            await new TwaGenerator().createTwaProject(process.argv[3], manifest, new ConsoleLog('gen'));
+          })().catch(e => { console.error(e); process.exit(1); });
+          JS
+          node "$RUNNER_TEMP/tool/gen.js" "$PWD/twa-manifest.json" "$RUNNER_TEMP/android"
+
+          (cd "$RUNNER_TEMP/android" && chmod +x gradlew && ./gradlew assembleRelease --no-daemon)
+
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -p -f 4 "$RUNNER_TEMP/android/app/build/outputs/apk/release/app-release-unsigned.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-key-alias mealkhata --ks-pass env:KS_PASS --key-pass env:KS_PASS --out MealKhata.apk "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs MealKhata.apk
+
+      - name: Publish APK to Releases
         env:
-          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: |
-          npm install -g @bubblewrap/cli
-          mkdir -p ~/.bubblewrap
-          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
-          { echo y; echo "1.0.${GITHUB_RUN_NUMBER}"; for i in $(seq 1 20); do echo; done; } | timeout 900 bubblewrap build --skipPwaValidation
-          ls -la *.apk *.aab
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.0.${GITHUB_RUN_NUMBER}" MealKhata.apk --title "মিল খাতা 1.0.${GITHUB_RUN_NUMBER}" --notes "Signed APK" --target "$GITHUB_SHA"
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: mealkhata-apk
-          path: |
-            app-release-signed.apk
-            app-release-bundle.aab
+      - name: Save build status
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/status" && cd "$RUNNER_TEMP/status"
+          echo "$RESULT run=${GITHUB_RUN_NUMBER} sha=${GITHUB_SHA}" > status.txt
+          tail -n 150 "$RUNNER_TEMP/build.log" > build.log || true
+          git init -q -b build-status
+          git add .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "build status"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" build-status
