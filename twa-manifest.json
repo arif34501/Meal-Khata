@@ -12,6 +12,7 @@
   "backgroundColor": "#000000",
   "enableNotifications": false,
   "startUrl": "/Meal-Khata/",
+  "fullScopeUrl": "https://arif34501.github.io/Meal-Khata/",
   "orientation": "portrait",
   "iconUrl": "https://arif34501.github.io/Meal-Khata/icon-512.png",
   "maskableIconUrl": "https://arif34501.github.io/Meal-Khata/icon-maskable-512.png",
